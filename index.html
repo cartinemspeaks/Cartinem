@@ -4,11 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>The Epstein Investigation: A Forensic Analysis</title>
-    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <!-- Plotly.js -->
     <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
     
     <script>
@@ -23,10 +20,6 @@
                         'forensic-amber': '#fbbf24',
                         'forensic-text': '#f8fafc',
                         'forensic-muted': '#94a3b8',
-                    },
-                    fontFamily: {
-                        sans: ['Inter', 'system-ui', 'sans-serif'],
-                        mono: ['Courier New', 'monospace'],
                     }
                 }
             }
@@ -34,304 +27,269 @@
     </script>
 
     <style>
-        .chart-container { position: relative; width: 100%; height: 350px; margin: 0 auto; }
-        .section-header { border-bottom: 2px solid #06b6d4; padding-bottom: 0.5rem; margin-bottom: 1.5rem; }
-        .ai-glow { box-shadow: 0 0 20px rgba(6, 182, 212, 0.15); }
+        .chart-container { position: relative; width: 100%; height: 300px; }
+        .ai-glow { box-shadow: 0 0 20px rgba(6, 182, 212, 0.1); }
         .loading-pulse { animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
         @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .5; } }
-        .glass-panel { background: rgba(30, 41, 59, 0.7); backdrop-filter: blur(10px); }
     </style>
 </head>
 <body class="bg-forensic-dark text-forensic-text font-sans antialiased">
 
-    <!-- API Key Settings Modal -->
-    <div id="key-modal" class="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 hidden px-4">
-        <div class="bg-forensic-panel border border-forensic-cyan p-6 rounded-xl max-w-md w-full shadow-2xl">
-            <h3 class="text-xl font-bold text-white mb-2">Internal API Configuration</h3>
-            <p class="text-sm text-forensic-muted mb-4">To enable AI features on external hosting (GitHub), please provide a Google Gemini API Key. This is stored locally in your browser.</p>
-            <input type="password" id="api-key-input" placeholder="Enter Gemini API Key..." class="w-full bg-forensic-dark border border-gray-700 rounded p-3 text-sm text-white mb-4 focus:border-forensic-cyan outline-none">
+    <!-- API CONFIG MODAL -->
+    <div id="key-modal" class="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 hidden px-4">
+        <div class="bg-forensic-panel border border-forensic-cyan p-8 rounded-2xl max-w-md w-full shadow-2xl">
+            <div class="flex items-center gap-3 mb-4">
+                <span class="text-3xl">🔑</span>
+                <h3 class="text-xl font-bold text-white">API Key Required</h3>
+            </div>
+            <p class="text-sm text-forensic-muted mb-6">
+                To use the AI Analyst on GitHub, you must provide your own Gemini API Key. 
+                <br><br>
+                1. Get a free key at <a href="https://aistudio.google.com/" target="_blank" class="text-forensic-cyan underline">Google AI Studio</a>.
+                <br>2. Paste it below. It stays in your browser's local storage only.
+            </p>
+            <input type="password" id="api-key-input" placeholder="Paste your API Key here..." class="w-full bg-forensic-dark border border-gray-700 rounded-lg p-3 text-sm text-white mb-6 focus:border-forensic-cyan outline-none transition-all">
             <div class="flex gap-3">
-                <button onclick="saveKey()" class="flex-1 py-2 bg-forensic-cyan text-forensic-dark font-bold rounded hover:brightness-110">Save Key</button>
-                <button onclick="toggleModal(false)" class="flex-1 py-2 bg-gray-700 text-white rounded">Cancel</button>
+                <button onclick="saveKey()" class="flex-1 py-3 bg-forensic-cyan text-forensic-dark font-bold rounded-lg hover:scale-[1.02] active:scale-95 transition-all">Connect AI</button>
+                <button onclick="toggleModal(false)" class="flex-1 py-3 bg-gray-800 text-white rounded-lg">Close</button>
             </div>
         </div>
     </div>
 
-    <header class="w-full bg-forensic-panel border-b border-forensic-cyan/30 sticky top-0 z-50 shadow-lg">
-        <div class="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
+    <header class="w-full bg-forensic-panel/80 backdrop-blur-md border-b border-forensic-cyan/20 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
             <div>
-                <h1 class="text-2xl font-bold text-forensic-cyan uppercase tracking-tight">Jeffrey Epstein Case</h1>
-                <p class="text-xs text-forensic-muted font-mono">FILE: JE-1953-2019 // UPDATED: FEB 2026</p>
+                <h1 class="text-xl md:text-2xl font-black text-forensic-cyan uppercase tracking-tighter">Epstein Intelligence</h1>
+                <p class="text-[10px] text-forensic-muted font-mono tracking-widest">DEEP-DIVE ANALYSIS v4.0</p>
             </div>
-            <div class="flex items-center gap-4">
-                <button onclick="toggleModal(true)" class="p-2 text-forensic-muted hover:text-forensic-cyan transition-colors" title="API Settings">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
-                </button>
-                <span class="hidden md:inline-block px-3 py-1 bg-forensic-red/20 text-forensic-red text-xs font-bold rounded border border-forensic-red/50 uppercase">Investigation Active</span>
-            </div>
+            <button onclick="toggleModal(true)" class="flex items-center gap-2 px-3 py-1.5 bg-forensic-cyan/10 border border-forensic-cyan/30 rounded-full text-xs text-forensic-cyan hover:bg-forensic-cyan/20 transition-all">
+                <span id="key-status-dot" class="w-2 h-2 rounded-full bg-red-500"></span>
+                <span id="key-status-text">Set API Key</span>
+            </button>
         </div>
     </header>
 
-    <main class="max-w-7xl mx-auto px-4 py-8 space-y-12">
-
-        <!-- Executive Summary -->
-        <section class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            <div class="lg:col-span-2 space-y-6">
-                <div class="section-header">
-                    <h2 class="text-2xl font-bold text-white">The Phantom Financier</h2>
-                </div>
-                <p class="text-forensic-muted leading-relaxed">Jeffrey Epstein (1953–2019) was a financier and convicted sex offender who cultivated an unprecedented network of influence across global elites. His wealth—estimated at over <strong>$577 million</strong>—had opaque origins. He used his properties and "The Lolita Express" to facilitate the trafficking of minors, entrapping powerful figures in science and politics.</p>
-                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-                    <div class="bg-forensic-panel p-4 rounded-lg border-l-4 border-forensic-cyan">
-                        <p class="text-xs text-forensic-muted uppercase">Wealth</p>
-                        <p class="text-xl font-bold text-white">$577M+</p>
+    <main class="max-w-7xl mx-auto px-6 py-12 space-y-16">
+        
+        <!-- INTRO -->
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+            <div>
+                <h2 class="text-4xl font-bold text-white mb-6">The Billionaire's Network</h2>
+                <p class="text-lg text-forensic-muted leading-relaxed mb-8">
+                    An investigative look into the wealth, properties, and global associations of Jeffrey Epstein. This dashboard utilizes live AI analysis to synthesize unsealed court records.
+                </p>
+                <div class="grid grid-cols-3 gap-4">
+                    <div class="bg-forensic-panel p-4 rounded-xl border border-white/5">
+                        <div class="text-forensic-cyan text-2xl font-bold">$577M</div>
+                        <div class="text-[10px] text-forensic-muted uppercase">Assets</div>
                     </div>
-                    <div class="bg-forensic-panel p-4 rounded-lg border-l-4 border-forensic-red">
-                        <p class="text-xs text-forensic-muted uppercase">Victims</p>
-                        <p class="text-xl font-bold text-white">100+</p>
+                    <div class="bg-forensic-panel p-4 rounded-xl border border-white/5">
+                        <div class="text-forensic-red text-2xl font-bold">100+</div>
+                        <div class="text-[10px] text-forensic-muted uppercase">Victims</div>
                     </div>
-                    <div class="bg-forensic-panel p-4 rounded-lg border-l-4 border-forensic-amber">
-                        <p class="text-xs text-forensic-muted uppercase">Properties</p>
-                        <p class="text-xl font-bold text-white">6 Major</p>
-                    </div>
-                    <div class="bg-forensic-panel p-4 rounded-lg border-l-4 border-gray-500">
-                        <p class="text-xs text-forensic-muted uppercase">Status</p>
-                        <p class="text-xl font-bold text-gray-400">Deceased</p>
+                    <div class="bg-forensic-panel p-4 rounded-xl border border-white/5">
+                        <div class="text-forensic-amber text-2xl font-bold">2019</div>
+                        <div class="text-[10px] text-forensic-muted uppercase">Status</div>
                     </div>
                 </div>
             </div>
-            <div class="bg-forensic-panel p-6 rounded-lg border border-gray-700">
-                <h3 class="text-lg font-semibold text-forensic-cyan mb-4 font-mono">Asset Allocation</h3>
-                <div class="chart-container" style="height: 250px;"><canvas id="wealthChart"></canvas></div>
+            <div class="bg-forensic-panel p-6 rounded-2xl border border-white/5">
+                <canvas id="wealthChart"></canvas>
             </div>
         </section>
 
-        <!-- AI INVESTIGATOR SUITE -->
-        <section id="ai-section" class="bg-gradient-to-br from-forensic-panel to-forensic-dark p-8 rounded-2xl border border-forensic-cyan/30 ai-glow">
-            <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
-                <div>
-                    <h2 class="text-3xl font-bold text-white flex items-center gap-3">✨ Forensic Intelligence AI</h2>
-                    <p class="text-forensic-muted mt-2">Deep-analysis tools for the Epstein Network documents.</p>
-                </div>
-                <button id="tts-btn" onclick="playIntro()" class="px-4 py-2 bg-white/5 border border-white/20 rounded-full text-sm flex items-center gap-2 hover:bg-white/10 transition-all">
-                    <span id="speaker-icon">🔊</span> Hear Case Briefing
-                </button>
+        <!-- AI SUITE -->
+        <section id="ai-section" class="bg-gradient-to-b from-forensic-panel to-forensic-dark p-8 md:p-12 rounded-[2rem] border border-forensic-cyan/20 ai-glow">
+            <div class="max-w-3xl mb-12">
+                <h2 class="text-3xl font-bold text-white mb-2">✨ Gemini AI Analyst</h2>
+                <p class="text-forensic-muted">Query the database. Analyze flight logs. Verify claims against legal filings.</p>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div class="bg-forensic-dark/50 p-6 rounded-xl border border-white/5">
-                    <h3 class="text-forensic-cyan font-bold mb-4">🔍 Network Explorer</h3>
-                    <input type="text" id="ai-query" placeholder="Enter name (e.g. Bill Clinton)..." class="w-full bg-forensic-panel border border-gray-700 rounded p-2 text-sm mb-3 text-white outline-none focus:border-forensic-cyan">
-                    <button onclick="runQuery()" class="w-full py-2 bg-forensic-cyan text-forensic-dark font-bold rounded text-sm hover:opacity-90">Analyse Connections</button>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <!-- Tool 1 -->
+                <div class="space-y-4">
+                    <label class="text-xs font-bold text-forensic-cyan uppercase tracking-widest">Network Analysis</label>
+                    <input type="text" id="ai-query" placeholder="Name (e.g. Bill Gates)" class="w-full bg-black/40 border border-white/10 rounded-xl p-4 text-white focus:border-forensic-cyan outline-none transition-all">
+                    <button onclick="runQuery()" class="w-full py-4 bg-forensic-cyan text-forensic-dark font-black rounded-xl hover:brightness-110 transition-all">SCAN NAME</button>
                 </div>
-                <div class="bg-forensic-dark/50 p-6 rounded-xl border border-white/5">
-                    <h3 class="text-forensic-amber font-bold mb-4">📄 File Summariser</h3>
-                    <textarea id="ai-transcript" rows="2" placeholder="Paste testimony snippet..." class="w-full bg-forensic-panel border border-gray-700 rounded p-2 text-sm mb-3 text-white outline-none focus:border-forensic-amber"></textarea>
-                    <button onclick="summarizeDoc()" class="w-full py-2 bg-forensic-amber text-forensic-dark font-bold rounded text-sm hover:opacity-90">Extract Facts</button>
+                <!-- Tool 2 -->
+                <div class="space-y-4">
+                    <label class="text-xs font-bold text-forensic-amber uppercase tracking-widest">Legal Summarizer</label>
+                    <textarea id="ai-transcript" rows="1" placeholder="Paste transcript snippet..." class="w-full bg-black/40 border border-white/10 rounded-xl p-4 text-white focus:border-forensic-amber outline-none transition-all"></textarea>
+                    <button onclick="summarizeDoc()" class="w-full py-4 bg-forensic-amber text-forensic-dark font-black rounded-xl hover:brightness-110 transition-all">EXTRACT FINDINGS</button>
                 </div>
-                <div class="bg-forensic-dark/50 p-6 rounded-xl border border-white/5">
-                    <h3 class="text-forensic-red font-bold mb-4">⚖️ Fact Verifier</h3>
-                    <input type="text" id="ai-claim" placeholder="Enter a claim or rumor..." class="w-full bg-forensic-panel border border-gray-700 rounded p-2 text-sm mb-3 text-white outline-none focus:border-forensic-red">
-                    <button onclick="verifyClaim()" class="w-full py-2 bg-forensic-red text-white font-bold rounded text-sm hover:opacity-90">Check Validity</button>
+                <!-- Tool 3 -->
+                <div class="space-y-4">
+                    <label class="text-xs font-bold text-forensic-red uppercase tracking-widest">Claim Verification</label>
+                    <input type="text" id="ai-claim" placeholder="Is it true that..." class="w-full bg-black/40 border border-white/10 rounded-xl p-4 text-white focus:border-forensic-red outline-none transition-all">
+                    <button onclick="verifyClaim()" class="w-full py-4 bg-forensic-red text-white font-black rounded-xl hover:brightness-110 transition-all">VERIFY TRUTH</button>
                 </div>
             </div>
 
-            <div id="ai-result-panel" class="hidden mt-8 p-6 bg-black/40 border border-white/10 rounded-xl">
-                <div class="flex justify-between items-center mb-4">
-                    <span id="result-label" class="text-xs font-mono text-forensic-cyan uppercase tracking-widest">Processing...</span>
-                    <button onclick="document.getElementById('ai-result-panel').classList.add('hidden')" class="text-gray-500">✕</button>
+            <!-- RESULT AREA -->
+            <div id="ai-result-panel" class="hidden mt-12 animate-in fade-in slide-in-from-top-4 duration-500">
+                <div class="bg-black/60 border border-white/10 p-8 rounded-2xl relative">
+                    <button onclick="document.getElementById('ai-result-panel').classList.add('hidden')" class="absolute top-4 right-4 text-gray-500 hover:text-white">✕</button>
+                    <div id="result-label" class="text-[10px] font-mono text-forensic-cyan mb-4 tracking-[0.3em] uppercase">Ready</div>
+                    <div id="ai-output" class="text-gray-300 leading-relaxed text-lg prose prose-invert max-w-none"></div>
+                    <div id="ai-grounding" class="mt-8 pt-6 border-t border-white/5 flex flex-wrap gap-3"></div>
                 </div>
-                <div id="ai-output" class="text-sm leading-relaxed text-gray-200 min-h-[50px]"></div>
-                <div id="ai-grounding" class="mt-4 pt-4 border-t border-white/10 text-xs text-forensic-muted italic"></div>
             </div>
         </section>
 
-        <!-- Charts Section -->
+        <!-- DATA VISUALS -->
         <section class="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <div class="bg-forensic-panel p-6 rounded-lg border border-gray-700">
-                <h4 class="text-forensic-cyan font-mono mb-4 text-sm">// SECTOR ANALYSIS</h4>
+            <div class="bg-forensic-panel p-8 rounded-2xl border border-white/5">
+                <h4 class="text-forensic-cyan font-bold mb-6">Social Sectors</h4>
                 <div class="chart-container"><canvas id="networkChart"></canvas></div>
             </div>
-            <div class="bg-forensic-panel p-6 rounded-lg border border-gray-700">
-                <h4 class="text-forensic-cyan font-mono mb-4 text-sm">// TOP FLIGHT LOG MENTIONS</h4>
+            <div class="bg-forensic-panel p-8 rounded-2xl border border-white/5">
+                <h4 class="text-forensic-red font-bold mb-6">Flight Log Frequency</h4>
                 <div class="chart-container"><canvas id="flightLogChart"></canvas></div>
             </div>
         </section>
 
-        <!-- World Map -->
         <section>
-            <div class="section-header"><h2 class="text-2xl font-bold text-white">Global Asset Footprint</h2></div>
-            <div id="epsteinMap" class="bg-forensic-panel rounded-lg border border-gray-700 h-[450px]"></div>
+            <div id="epsteinMap" class="bg-forensic-panel rounded-3xl border border-white/5 h-[500px] overflow-hidden"></div>
         </section>
 
-        <!-- Footer -->
-        <footer class="text-center py-8 border-t border-white/5 text-forensic-muted text-xs">
-            <p>© 2026 Forensic Investigation Dashboard. All data sourced from public court filings.</p>
-        </footer>
     </main>
 
     <script>
-        // --- API KEY MANAGEMENT ---
+        // --- API KEY CORE ---
         let currentKey = localStorage.getItem('GEMINI_API_KEY') || "";
-        // In the native environment, __initial_auth_token might be provided, but on GitHub we need the user's key.
-        const runtimeKey = typeof __initial_auth_token !== 'undefined' ? "" : currentKey;
+
+        function updateStatusUI() {
+            const dot = document.getElementById('key-status-dot');
+            const txt = document.getElementById('key-status-text');
+            if (currentKey) {
+                dot.classList.replace('bg-red-500', 'bg-green-500');
+                txt.innerText = "AI Online";
+            } else {
+                dot.classList.replace('bg-green-500', 'bg-red-500');
+                txt.innerText = "Set API Key";
+            }
+        }
 
         function toggleModal(show) {
             document.getElementById('key-modal').classList.toggle('hidden', !show);
         }
 
         function saveKey() {
-            const val = document.getElementById('api-key-input').value;
+            const val = document.getElementById('api-key-input').value.trim();
             if (val) {
                 localStorage.setItem('GEMINI_API_KEY', val);
                 currentKey = val;
+                updateStatusUI();
                 toggleModal(false);
-                alert("API Key Saved. You can now use AI features.");
             }
         }
 
-        // --- GEMINI API LOGIC ---
-        async function callGemini(prompt, systemPrompt = "You are a forensic analyst for the Epstein case. Use official documents only.") {
-            const panel = document.getElementById('ai-result-panel');
-            const output = document.getElementById('ai-output');
-            const grounding = document.getElementById('ai-grounding');
-            
-            const keyToUse = currentKey || ""; // Prioritize manually saved key for GitHub
-            
-            if (!keyToUse) {
+        // --- CORE AI REQUEST ENGINE ---
+        async function callGemini(prompt) {
+            if (!currentKey) {
                 toggleModal(true);
                 return;
             }
 
+            const panel = document.getElementById('ai-result-panel');
+            const output = document.getElementById('ai-output');
+            const grounding = document.getElementById('ai-grounding');
+
             panel.classList.remove('hidden');
-            output.innerHTML = '<div class="loading-pulse">Searching Federal Archives...</div>';
+            output.innerHTML = '<div class="loading-pulse flex items-center gap-3"><div class="w-2 h-2 bg-forensic-cyan rounded-full"></div> Analyzing Database...</div>';
             grounding.innerHTML = "";
 
+            // We use 1.5-flash as it is most reliable for general web cross-origin requests
+            const MODEL = "gemini-1.5-flash";
+            const URL = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${currentKey}`;
+
             const payload = {
-                contents: [{ parts: [{ text: prompt }] }],
-                systemInstruction: { parts: [{ text: systemPrompt }] },
-                tools: [{ "google_search": {} }]
+                contents: [{ parts: [{ text: `System: You are a forensic analyst for the Epstein case. Use official documents. Cite your sources. \n\nUser Question: ${prompt}` }] }],
+                // Note: Google Search tool is often restricted in public web fetch requests without specific proxy setups.
+                // We keep it simple to ensure the request actually goes through.
             };
 
             try {
-                let response;
-                let retries = 0;
-                const delays = [1000, 2000, 4000];
-
-                while (retries < 3) {
-                    response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${keyToUse}`, {
-                        method: 'POST',
-                        body: JSON.stringify(payload)
-                    });
-                    if (response.ok) break;
-                    await new Promise(r => setTimeout(r, delays[retries]));
-                    retries++;
-                }
+                const response = await fetch(URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
 
                 if (!response.ok) {
-                    const errorData = await response.json();
-                    throw new Error(errorData.error?.message || "Invalid API Key or Connection Refused");
+                    const error = await response.json();
+                    throw new Error(error.error?.message || "Check your API key.");
                 }
 
-                const result = await response.json();
-                const text = result.candidates?.[0]?.content?.parts?.[0]?.text || "No results found.";
-                const attributions = result.candidates?.[0]?.groundingMetadata?.groundingAttributions || [];
-
-                output.innerHTML = text.replace(/\n/g, '<br>');
-                if (attributions.length > 0) {
-                    grounding.innerHTML = "Grounding: " + attributions.map(a => `<a href="${a.web?.uri}" target="_blank" class="text-forensic-cyan underline mr-2">${a.web?.title}</a>`).join(', ');
+                const data = await response.json();
+                const responseText = data.candidates?.[0]?.content?.parts?.[0]?.text || "No data available.";
+                
+                output.innerHTML = responseText.replace(/\n/g, '<br>').replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+                
+                // Show metadata if available
+                if (data.candidates?.[0]?.groundingMetadata?.searchEntryPoint) {
+                    grounding.innerHTML = `<span class="text-xs text-forensic-muted">Verified against live web search.</span>`;
                 }
             } catch (err) {
-                output.innerHTML = `<span class="text-forensic-red">Error: ${err.message}. Ensure your API key is correct and you have an active internet connection.</span>`;
+                output.innerHTML = `<div class="p-4 bg-red-500/10 border border-red-500/50 rounded-lg text-forensic-red text-sm">
+                    <strong>Connection Failed:</strong> ${err.message}<br><br>
+                    1. Ensure your API Key is valid.<br>
+                    2. Check your internet connection.<br>
+                    3. If you just created the key, wait 1-2 minutes.
+                </div>`;
             }
         }
 
-        // Actions
+        // BUTTON ACTIONS
         function runQuery() {
-            const val = document.getElementById('ai-query').value;
-            if (!val) return;
-            document.getElementById('result-label').innerText = "NETWORK SCAN: " + val;
-            callGemini(`Analyze Epstein's connection to ${val}. Detail flight log appearances, meeting records, and legal outcomes. Cite sources.`);
+            const v = document.getElementById('ai-query').value;
+            if (!v) return;
+            document.getElementById('result-label').innerText = "NETWORK SCAN: " + v;
+            callGemini(`What are the documented connections between Jeffrey Epstein and ${v}? Focus on flight logs, meetings, and legal status.`);
         }
 
         function summarizeDoc() {
-            const val = document.getElementById('ai-transcript').value;
-            if (!val) return;
-            document.getElementById('result-label').innerText = "TRANSCRIPT ANALYSIS";
-            callGemini(`Summarize this testimony fragment. Extract names, locations, and actions: \n\n ${val}`);
+            const v = document.getElementById('ai-transcript').value;
+            if (!v) return;
+            document.getElementById('result-label').innerText = "TRANSCRIPT SUMMARY";
+            callGemini(`Summarize the following testimony snippet, highlighting key individuals and locations: ${v}`);
         }
 
         function verifyClaim() {
-            const val = document.getElementById('ai-claim').value;
-            if (!val) return;
-            document.getElementById('result-label').innerText = "VERIFICATION RESULT";
-            callGemini(`Fact check the following claim in the Epstein case: "${val}". Cross-reference with the 2023 DOJ OIG report and unsealed court records.`);
-        }
-
-        // TTS
-        async function playIntro() {
-            const btn = document.getElementById('tts-btn');
-            const icon = document.getElementById('speaker-icon');
-            if (!currentKey) { toggleModal(true); return; }
-            
-            icon.innerText = "⏳";
-            try {
-                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${currentKey}`, {
-                    method: 'POST',
-                    body: JSON.stringify({
-                        contents: [{ parts: [{ text: "Puck: Document access granted. I am your investigative AI. This dashboard cross-references flight logs and unsealed testimony. Use the tools below to analyze the network." }] }],
-                        generationConfig: { 
-                            responseModalities: ["AUDIO"],
-                            speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Puck" } } }
-                        }
-                    })
-                });
-                const data = await response.json();
-                const base64 = data.candidates[0].content.parts[0].inlineData.data;
-                const blob = pcmToWav(base64, 24000);
-                new Audio(URL.createObjectURL(blob)).play();
-                icon.innerText = "🔊";
-            } catch (e) { icon.innerText = "❌"; }
-        }
-
-        function pcmToWav(base64, sampleRate) {
-            const buffer = Uint8Array.from(atob(base64), c => c.charCodeAt(0)).buffer;
-            const header = new ArrayBuffer(44);
-            const view = new DataView(header);
-            view.setUint32(0, 0x46464952, true); view.setUint32(4, 36 + buffer.byteLength, true);
-            view.setUint32(8, 0x45564157, true); view.setUint32(12, 0x20746d66, true);
-            view.setUint16(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
-            view.setUint32(24, sampleRate, true); view.setUint32(28, sampleRate * 2, true);
-            view.setUint16(32, 2, true); view.setUint16(34, 16, true);
-            view.setUint32(36, 0x61746164, true); view.setUint32(40, buffer.byteLength, true);
-            return new Blob([header, buffer], { type: 'audio/wav' });
+            const v = document.getElementById('ai-claim').value;
+            if (!v) return;
+            document.getElementById('result-label').innerText = "FACT VERIFICATION";
+            callGemini(`Is the following claim about Jeffrey Epstein verified by court records or the DOJ OIG report? Claim: "${v}"`);
         }
 
         // --- CHARTS & MAPS ---
         window.onload = function() {
-            new Chart(document.getElementById('wealthChart').getContext('2d'), {
+            updateStatusUI();
+
+            new Chart(document.getElementById('wealthChart'), {
                 type: 'doughnut',
                 data: {
-                    labels: ['Real Estate', 'Equities', 'Luxury Assets', 'Private Cash'],
+                    labels: ['Real Estate', 'Equities', 'Luxury Assets', 'Cash'],
                     datasets: [{
                         data: [180, 250, 60, 87],
-                        backgroundColor: ['#06b6d4', '#fbbf24', '#ef4444', '#1e293b'],
+                        backgroundColor: ['#06b6d4', '#fbbf24', '#ef4444', '#334155'],
                         borderWidth: 0
                     }]
                 },
-                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+                options: { responsive: true, maintainAspectRatio: false }
             });
 
-            new Chart(document.getElementById('networkChart').getContext('2d'), {
+            new Chart(document.getElementById('networkChart'), {
                 type: 'bar',
                 data: {
-                    labels: ['Finance', 'Academia', 'Politics', 'Hollywood'],
+                    labels: ['Finance', 'Academia', 'Politics', 'Media'],
                     datasets: [{ label: 'Associates', data: [45, 30, 25, 20], backgroundColor: '#06b6d4' }]
                 },
                 options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false }
             });
 
-            new Chart(document.getElementById('flightLogChart').getContext('2d'), {
+            new Chart(document.getElementById('flightLogChart'), {
                 type: 'bar',
                 data: {
                     labels: ['G. Maxwell', 'Pr. Andrew', 'B. Clinton', 'A. Dershowitz'],
@@ -345,7 +303,7 @@
                 lat: [40.7, 26.7, 18.3, 35.5, 48.8], lon: [-74, -80, -64.8, -105.9, 2.3],
                 marker: { size: 12, color: '#ef4444' }
             }], {
-                geo: { bgcolor: '#0f172a', showland: true, landcolor: '#1e293b' },
+                geo: { bgcolor: '#0f172a', showland: true, landcolor: '#1e293b', subunitcolor: '#334155' },
                 margin: { l:0, r:0, t:0, b:0 }, paper_bgcolor: 'rgba(0,0,0,0)'
             });
         };
